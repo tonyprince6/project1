@@ -11,7 +11,8 @@
       "Bash(npm start)",
       "Bash(./check-mongodb.sh:*)",
       "Bash(watch -n 2 './check-mongodb.sh')",
-      "Bash(sudo:*)"
+      "Bash(sudo:*)",
+      "Bash(npm install)"
     ],
     "deny": [],
     "ask": []

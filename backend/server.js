@@ -17,6 +17,10 @@ mongoose.connect(process.env.MONGODB_URI)
   .then(() => console.log('MongoDB连接成功'))
   .catch(err => console.error('MongoDB连接失败:', err));
 
+// 认证路由 - 不需要数据库连接状态检查
+const authRoutes = require('./routes/authRoutes');
+app.use('/api/auth', authRoutes);
+
 // 根据数据库连接状态选择路由
 // 延迟加载路由
 app.use('/api', (req, res, next) => {

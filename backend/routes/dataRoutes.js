@@ -5,8 +5,11 @@ const { body, validationResult, query } = require('express-validator');
 const path = require('path');
 const fs = require('fs');
 const Data = require('../models/Data');
+const { authMiddleware } = require('../middleware/auth');
 
 const router = express.Router();
+
+router.use(authMiddleware);
 
 const storage = multer.diskStorage({
   destination: (req, file, cb) => {

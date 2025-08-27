@@ -7,10 +7,30 @@ const api = axios.create({
   timeout: 30000,
 });
 
+api.interceptors.request.use(
+  (config) => {
+    const token = localStorage.getItem('token');
+    if (token) {
+      config.headers.Authorization = `Bearer ${token}`;
+    }
+    return config;
+  },
+  (error) => {
+    return Promise.reject(error);
+  }
+);
+
 api.interceptors.response.use(
   (response) => response,
   (error) => {
     console.error('API Error:', error);
+    
+    if (error.response?.status === 401) {
+      localStorage.removeItem('token');
+      localStorage.removeItem('user');
+      window.location.href = '/auth';
+      return Promise.reject(new Error('认证失败，请重新登录'));
+    }
     
     if (error.response?.status === 404) {
       return Promise.reject(new Error('请求的资源不存在'));
@@ -31,6 +51,16 @@ api.interceptors.response.use(
     return Promise.reject(error);
   }
 );
+
+export const authAPI = {
+  login: (credentials) => api.post('/auth/login', credentials),
+  
+  register: (userData) => api.post('/auth/register', userData),
+  
+  getProfile: () => api.get('/auth/profile'),
+  
+  logout: () => api.post('/auth/logout'),
+};
 
 export const dataAPI = {
   getData: (params = {}) => api.get('/data', { params }),
