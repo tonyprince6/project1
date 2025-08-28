@@ -1,11 +1,14 @@
 import React, { useState, useEffect } from 'react';
 import DataManagement from './pages/DataManagement';
 import AuthPage from './pages/AuthPage';
+import AdminPanel from './pages/AdminPanel';
+import Sidebar from './components/Sidebar';
 import { authAPI } from './services/api';
 
 function App() {
   const [user, setUser] = useState(null);
   const [isLoading, setIsLoading] = useState(true);
+  const [currentView, setCurrentView] = useState('data');
 
   useEffect(() => {
     const checkAuth = async () => {
@@ -36,6 +39,10 @@ function App() {
     setUser(user);
   };
 
+  const handleUserUpdate = (updatedUser) => {
+    setUser(updatedUser);
+  };
+
   const handleLogout = async () => {
     try {
       await authAPI.logout();
@@ -63,28 +70,35 @@ function App() {
     return <AuthPage onAuthSuccess={handleAuthSuccess} />;
   }
 
+  const handleViewChange = (view) => {
+    setCurrentView(view);
+  };
+
+  const renderContent = () => {
+    switch (currentView) {
+      case 'admin':
+        return <AdminPanel currentUser={user} onUserUpdate={handleUserUpdate} />;
+      case 'data':
+      default:
+        return <DataManagement />;
+    }
+  };
+
   return (
-    <div className="min-h-screen bg-gray-50">
-      <div className="container mx-auto px-4 py-8">
-        <header className="text-center mb-8">
-          <div className="flex justify-between items-center mb-4">
-            <div></div>
-            <div>
-              <h1 className="text-3xl font-bold text-gray-800 mb-2">数据管理系统</h1>
-              <p className="text-gray-600">支持Excel导入导出的Web数据管理平台</p>
-            </div>
-            <div className="flex items-center space-x-4">
-              <span className="text-gray-600">欢迎，{user.username}</span>
-              <button
-                onClick={handleLogout}
-                className="bg-red-600 text-white px-4 py-2 rounded-md hover:bg-red-700 transition-colors"
-              >
-                退出登录
-              </button>
-            </div>
-          </div>
-        </header>
-        <DataManagement />
+    <div className="min-h-screen bg-gray-50 flex">
+      {/* 侧边栏 */}
+      <Sidebar 
+        user={user}
+        currentView={currentView}
+        onViewChange={handleViewChange}
+        onLogout={handleLogout}
+      />
+      
+      {/* 主内容区域 */}
+      <div className="flex-1 ml-64">
+        <div className="p-8">
+          {renderContent()}
+        </div>
       </div>
     </div>
   );

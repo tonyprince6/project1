@@ -35,11 +35,31 @@ router.get('/data', [
   query('page').optional().isInt({ min: 1 }).withMessage('页码必须是正整数'),
   query('limit').optional().isInt({ min: 1, max: 100 }).withMessage('每页数量必须在1-100之间'),
   query('search').optional().isString().withMessage('搜索关键字必须是字符串'),
-  query('isRepaid').optional().isIn(['true', 'false', '']).withMessage('还款状态参数无效')
+  query('isRepaid').optional().custom((value) => {
+    if (value === '' || value === undefined || value === null || value === 'true' || value === 'false') {
+      return true;
+    }
+    throw new Error('还款状态参数无效');
+  }),
+  query('minAmount').optional().custom((value) => {
+    if (value === '' || value === undefined || value === null || (!isNaN(value) && parseFloat(value) >= 0)) {
+      return true;
+    }
+    throw new Error('最小金额必须是非负数');
+  }),
+  query('maxAmount').optional().custom((value) => {
+    if (value === '' || value === undefined || value === null || (!isNaN(value) && parseFloat(value) >= 0)) {
+      return true;
+    }
+    throw new Error('最大金额必须是非负数');
+  })
 ], async (req, res) => {
   try {
+    console.log('接收到的查询参数:', req.query);
+    
     const errors = validationResult(req);
     if (!errors.isEmpty()) {
+      console.log('参数验证错误:', errors.array());
       return res.status(400).json({
         success: false,
         message: '参数验证失败',
@@ -51,6 +71,8 @@ router.get('/data', [
     const limit = parseInt(req.query.limit) || 10;
     const search = req.query.search || '';
     const isRepaid = req.query.isRepaid;
+    const minAmount = req.query.minAmount;
+    const maxAmount = req.query.maxAmount;
     const skip = (page - 1) * limit;
 
     let filter = {};
@@ -65,6 +87,29 @@ router.get('/data', [
     if (isRepaid !== undefined && isRepaid !== '') {
       filter.isRepaid = isRepaid === 'true';
     }
+
+    // 金额范围筛选
+    if (minAmount || maxAmount) {
+      filter.amount = {};
+      if (minAmount && minAmount !== '') {
+        const min = parseFloat(minAmount);
+        if (!isNaN(min) && min >= 0) {
+          filter.amount.$gte = min;
+        }
+      }
+      if (maxAmount && maxAmount !== '') {
+        const max = parseFloat(maxAmount);
+        if (!isNaN(max) && max >= 0) {
+          filter.amount.$lte = max;
+        }
+      }
+      // 如果没有有效的金额条件，则移除金额筛选
+      if (Object.keys(filter.amount).length === 0) {
+        delete filter.amount;
+      }
+    }
+
+    console.log('最终的筛选条件:', JSON.stringify(filter, null, 2));
 
     const total = await Data.countDocuments(filter);
     const data = await Data.find(filter)

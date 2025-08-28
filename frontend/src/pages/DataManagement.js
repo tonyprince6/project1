@@ -22,7 +22,14 @@ const DataManagement = () => {
   });
   const [filters, setFilters] = useState({
     search: '',
-    isRepaid: ''
+    isRepaid: '',
+    minAmount: '',
+    maxAmount: ''
+  });
+  
+  const [columnFilters, setColumnFilters] = useState({
+    amount: {},
+    status: {}
   });
 
   const fetchData = async (page = 1, searchParams = {}) => {
@@ -36,6 +43,7 @@ const DataManagement = () => {
         ...searchParams
       };
 
+      console.log('前端发送的请求参数:', params);
       const response = await dataAPI.getData(params);
       
       if (response.data.success) {
@@ -174,6 +182,59 @@ const DataManagement = () => {
     setShowEditModal(true);
   };
 
+  const handleAmountFilter = (filter) => {
+    console.log('金额筛选处理函数被调用:', filter);
+    const newColumnFilters = { ...columnFilters, amount: filter };
+    setColumnFilters(newColumnFilters);
+    
+    const searchParams = {
+      ...filters,
+      minAmount: filter.minAmount || '',
+      maxAmount: filter.maxAmount || ''
+    };
+    
+    console.log('发送的搜索参数:', searchParams);
+    setFilters(searchParams);
+    setPagination(prev => ({ ...prev, current: 1 }));
+    
+    // 清理掉空值，避免后端验证问题
+    const cleanedParams = {};
+    Object.keys(searchParams).forEach(key => {
+      if (searchParams[key] !== '' && searchParams[key] !== undefined && searchParams[key] !== null) {
+        cleanedParams[key] = searchParams[key];
+      }
+    });
+    
+    console.log('清理后的搜索参数:', cleanedParams);
+    fetchData(1, cleanedParams);
+  };
+
+  const handleStatusFilter = (filter) => {
+    console.log('状态筛选处理函数被调用:', filter);
+    const newColumnFilters = { ...columnFilters, status: filter };
+    setColumnFilters(newColumnFilters);
+    
+    const searchParams = {
+      ...filters,
+      isRepaid: filter.isRepaid || ''
+    };
+    
+    console.log('发送的搜索参数:', searchParams);
+    setFilters(searchParams);
+    setPagination(prev => ({ ...prev, current: 1 }));
+    
+    // 清理掉空值，避免后端验证问题
+    const cleanedParams = {};
+    Object.keys(searchParams).forEach(key => {
+      if (searchParams[key] !== '' && searchParams[key] !== undefined && searchParams[key] !== null) {
+        cleanedParams[key] = searchParams[key];
+      }
+    });
+    
+    console.log('清理后的搜索参数:', cleanedParams);
+    fetchData(1, cleanedParams);
+  };
+
   return (
     <div className="space-y-6">
       {error && (
@@ -222,6 +283,9 @@ const DataManagement = () => {
           onPageChange={handlePageChange}
           onEdit={openEditModal}
           onDelete={handleDelete}
+          onAmountFilter={handleAmountFilter}
+          onStatusFilter={handleStatusFilter}
+          currentFilters={columnFilters}
         />
       </div>
 

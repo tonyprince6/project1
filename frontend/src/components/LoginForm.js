@@ -1,7 +1,7 @@
 
 import React, { useState } from 'react';
 
-const LoginForm = ({ onLogin, onSwitchToRegister, isLoading }) => {
+const LoginForm = ({ onLogin, isLoading }) => {
   const [formData, setFormData] = useState({
     username: '',
     password: ''
@@ -46,10 +46,10 @@ const LoginForm = ({ onLogin, onSwitchToRegister, isLoading }) => {
   };
 
   return (
-    <div className="w-full max-w-md mx-auto bg-white rounded-lg shadow-md p-6">
-      <h2 className="text-2xl font-bold text-center text-gray-800 mb-6">登录</h2>
+    <div className="w-full max-w-md mx-auto bg-white rounded-xl shadow-lg p-8 border border-gray-100">
+      <h2 className="text-2xl font-bold text-center text-gray-800 mb-8">登录账户</h2>
       
-      <form onSubmit={handleSubmit} className="space-y-4">
+      <form onSubmit={handleSubmit} className="space-y-6">
         <div>
           <label htmlFor="username" className="block text-sm font-medium text-gray-700 mb-1">
             用户名或邮箱
@@ -60,7 +60,7 @@ const LoginForm = ({ onLogin, onSwitchToRegister, isLoading }) => {
             name="username"
             value={formData.username}
             onChange={handleChange}
-            className={`w-full px-3 py-2 border rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 ${
+            className={`w-full px-4 py-3 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all ${
               errors.username ? 'border-red-500' : 'border-gray-300'
             }`}
             placeholder="请输入用户名或邮箱"
@@ -79,7 +79,7 @@ const LoginForm = ({ onLogin, onSwitchToRegister, isLoading }) => {
             name="password"
             value={formData.password}
             onChange={handleChange}
-            className={`w-full px-3 py-2 border rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 ${
+            className={`w-full px-4 py-3 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all ${
               errors.password ? 'border-red-500' : 'border-gray-300'
             }`}
             placeholder="请输入密码"
@@ -91,21 +91,19 @@ const LoginForm = ({ onLogin, onSwitchToRegister, isLoading }) => {
         <button
           type="submit"
           disabled={isLoading}
-          className="w-full bg-blue-600 text-white py-2 px-4 rounded-md hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+          className="w-full bg-blue-600 text-white py-3 px-4 rounded-lg hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 disabled:opacity-50 disabled:cursor-not-allowed transition-all font-medium"
         >
-          {isLoading ? '登录中...' : '登录'}
+          {isLoading ? (
+            <div className="flex items-center justify-center">
+              <div className="animate-spin rounded-full h-5 w-5 border-b-2 border-white mr-2"></div>
+              登录中...
+            </div>
+          ) : '登录'}
         </button>
       </form>
 
-      <div className="mt-4 text-center">
-        <span className="text-gray-600">还没有账号？</span>
-        <button
-          onClick={onSwitchToRegister}
-          className="ml-1 text-blue-600 hover:text-blue-700 font-medium"
-          disabled={isLoading}
-        >
-          注册账号
-        </button>
+      <div className="mt-6 text-center">
+        <span className="text-gray-500 text-sm">请联系管理员获取账户</span>
       </div>
     </div>
   );

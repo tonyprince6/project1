@@ -60,6 +60,22 @@ export const authAPI = {
   getProfile: () => api.get('/auth/profile'),
   
   logout: () => api.post('/auth/logout'),
+  
+  updateProfile: (profileData) => api.put('/auth/profile', profileData),
+  
+  changePassword: (passwordData) => api.put('/auth/password', passwordData),
+};
+
+export const adminAPI = {
+  getUsers: () => api.get('/admin/users'),
+  
+  createUser: (userData) => api.post('/admin/users', userData),
+  
+  updateUser: (id, userData) => api.put(`/admin/users/${id}`, userData),
+  
+  deleteUser: (id) => api.delete(`/admin/users/${id}`),
+  
+  resetUserPassword: (id, passwordData) => api.put(`/admin/users/${id}/password`, passwordData),
 };
 
 export const dataAPI = {

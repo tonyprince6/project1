@@ -2,6 +2,8 @@ const express = require('express');
 const jwt = require('jsonwebtoken');
 const { body, validationResult } = require('express-validator');
 const User = require('../models/User');
+const { authMiddleware } = require('../middleware/auth');
+const bcrypt = require('bcryptjs');
 
 const router = express.Router();
 
@@ -188,6 +190,124 @@ router.post('/logout', (req, res) => {
     success: true,
     message: '退出登录成功'
   });
+});
+
+router.put('/profile', authMiddleware, [
+  body('username')
+    .optional()
+    .isLength({ min: 3, max: 20 })
+    .withMessage('用户名必须在3-20个字符之间')
+    .matches(/^[a-zA-Z0-9_\u4e00-\u9fa5]+$/)
+    .withMessage('用户名只能包含字母、数字、下划线和中文字符'),
+  body('email')
+    .optional()
+    .isEmail()
+    .withMessage('请输入有效的邮箱地址')
+], async (req, res) => {
+  try {
+    const errors = validationResult(req);
+    if (!errors.isEmpty()) {
+      return res.status(400).json({
+        success: false,
+        message: '更新信息验证失败',
+        errors: errors.array()
+      });
+    }
+
+    const { username, email } = req.body;
+    const userId = req.user._id;
+
+    if (username || email) {
+      const existingUser = await User.findOne({
+        $and: [
+          { _id: { $ne: userId } },
+          { $or: [{ username }, { email }] }
+        ]
+      });
+
+      if (existingUser) {
+        return res.status(400).json({
+          success: false,
+          message: existingUser.username === username ? '用户名已存在' : '邮箱已存在'
+        });
+      }
+    }
+
+    const updateData = {};
+    if (username !== undefined) updateData.username = username;
+    if (email !== undefined) updateData.email = email;
+
+    const updatedUser = await User.findByIdAndUpdate(
+      userId,
+      updateData,
+      { new: true, runValidators: true }
+    );
+
+    res.json({
+      success: true,
+      message: '个人资料更新成功',
+      data: updatedUser.toJSON()
+    });
+  } catch (error) {
+    res.status(500).json({
+      success: false,
+      message: '更新个人资料失败',
+      error: error.message
+    });
+  }
+});
+
+router.put('/password', authMiddleware, [
+  body('currentPassword')
+    .notEmpty()
+    .withMessage('当前密码不能为空'),
+  body('newPassword')
+    .isLength({ min: 6 })
+    .withMessage('新密码至少6个字符')
+], async (req, res) => {
+  try {
+    const errors = validationResult(req);
+    if (!errors.isEmpty()) {
+      return res.status(400).json({
+        success: false,
+        message: '密码验证失败',
+        errors: errors.array()
+      });
+    }
+
+    const { currentPassword, newPassword } = req.body;
+    const userId = req.user._id;
+
+    const user = await User.findById(userId);
+    if (!user) {
+      return res.status(404).json({
+        success: false,
+        message: '用户不存在'
+      });
+    }
+
+    const isValidPassword = await user.comparePassword(currentPassword);
+    if (!isValidPassword) {
+      return res.status(400).json({
+        success: false,
+        message: '当前密码错误'
+      });
+    }
+
+    user.password = newPassword;
+    await user.save();
+
+    res.json({
+      success: true,
+      message: '密码修改成功'
+    });
+  } catch (error) {
+    res.status(500).json({
+      success: false,
+      message: '密码修改失败',
+      error: error.message
+    });
+  }
 });
 
 module.exports = router;

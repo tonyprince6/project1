@@ -1,11 +1,9 @@
 import React, { useState } from 'react';
 import LoginForm from '../components/LoginForm';
-import RegisterForm from '../components/RegisterForm';
 import { authAPI } from '../services/api';
 import Alert from '../components/Alert';
 
 const AuthPage = ({ onAuthSuccess }) => {
-  const [isLoginMode, setIsLoginMode] = useState(true);
   const [isLoading, setIsLoading] = useState(false);
   const [alert, setAlert] = useState(null);
 
@@ -39,40 +37,20 @@ const AuthPage = ({ onAuthSuccess }) => {
     }
   };
 
-  const handleRegister = async (registerData) => {
-    setIsLoading(true);
-    try {
-      const response = await authAPI.register(registerData);
-      
-      if (response.data.success) {
-        const { user, token } = response.data.data;
-        
-        localStorage.setItem('token', token);
-        localStorage.setItem('user', JSON.stringify(user));
-        
-        showAlert('success', '注册成功！');
-        
-        setTimeout(() => {
-          onAuthSuccess({ user, token });
-        }, 1000);
-      }
-    } catch (error) {
-      const message = error.response?.data?.message || 
-                     (error.response?.data?.errors?.length > 0 
-                       ? error.response.data.errors[0].msg 
-                       : '注册失败，请稍后重试');
-      showAlert('error', message);
-    } finally {
-      setIsLoading(false);
-    }
-  };
-
-  const switchToLogin = () => setIsLoginMode(true);
-  const switchToRegister = () => setIsLoginMode(false);
-
   return (
-    <div className="min-h-screen bg-gray-50 flex items-center justify-center py-12 px-4 sm:px-6 lg:px-8">
+    <div className="min-h-screen bg-gradient-to-br from-blue-50 to-indigo-100 flex items-center justify-center py-12 px-4 sm:px-6 lg:px-8">
       <div className="max-w-md w-full space-y-8">
+        {/* 品牌标识 */}
+        <div className="text-center">
+          <div className="mx-auto h-16 w-16 bg-blue-600 rounded-full flex items-center justify-center mb-4">
+            <span className="text-2xl text-white font-bold">📊</span>
+          </div>
+          <h2 className="text-3xl font-bold text-gray-900">数据管理系统</h2>
+          <p className="mt-2 text-sm text-gray-600">
+            支持Excel导入导出的Web数据管理平台
+          </p>
+        </div>
+
         {alert && (
           <Alert
             type={alert.type}
@@ -81,19 +59,15 @@ const AuthPage = ({ onAuthSuccess }) => {
           />
         )}
         
-        {isLoginMode ? (
-          <LoginForm
-            onLogin={handleLogin}
-            onSwitchToRegister={switchToRegister}
-            isLoading={isLoading}
-          />
-        ) : (
-          <RegisterForm
-            onRegister={handleRegister}
-            onSwitchToLogin={switchToLogin}
-            isLoading={isLoading}
-          />
-        )}
+        <LoginForm
+          onLogin={handleLogin}
+          isLoading={isLoading}
+        />
+
+        {/* 底部信息 */}
+        <div className="text-center text-xs text-gray-500">
+          <p>安全登录 • 数据保护</p>
+        </div>
       </div>
     </div>
   );

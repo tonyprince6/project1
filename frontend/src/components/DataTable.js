@@ -1,4 +1,5 @@
 import React from 'react';
+import ColumnFilter from './ColumnFilter';
 
 const DataTable = ({ 
   data, 
@@ -6,7 +7,10 @@ const DataTable = ({
   pagination, 
   onPageChange, 
   onEdit, 
-  onDelete 
+  onDelete,
+  onAmountFilter,
+  onStatusFilter,
+  currentFilters = {}
 }) => {
   const formatAmount = (amount) => {
     return new Intl.NumberFormat('zh-CN', {
@@ -133,7 +137,7 @@ const DataTable = ({
 
   return (
     <div>
-      <div className="table-container">
+      <div className="overflow-x-auto">
         <table className="min-w-full divide-y divide-gray-200">
           <thead className="bg-gray-50 sticky top-0">
             <tr>
@@ -144,10 +148,30 @@ const DataTable = ({
                 电话
               </th>
               <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                金额
+                <div className="flex items-center space-x-2">
+                  <span>金额</span>
+                  {onAmountFilter && (
+                    <ColumnFilter
+                      type="amount"
+                      title="金额"
+                      onFilter={onAmountFilter}
+                      currentFilter={currentFilters.amount}
+                    />
+                  )}
+                </div>
               </th>
               <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                还款状态
+                <div className="flex items-center space-x-2">
+                  <span>还款状态</span>
+                  {onStatusFilter && (
+                    <ColumnFilter
+                      type="status"
+                      title="还款状态"
+                      onFilter={onStatusFilter}
+                      currentFilter={currentFilters.status}
+                    />
+                  )}
+                </div>
               </th>
               <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
                 创建时间

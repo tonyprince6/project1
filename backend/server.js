@@ -21,6 +21,10 @@ mongoose.connect(process.env.MONGODB_URI)
 const authRoutes = require('./routes/authRoutes');
 app.use('/api/auth', authRoutes);
 
+// 管理员路由 - 需要认证和管理员权限
+const adminRoutes = require('./routes/adminRoutes');
+app.use('/api/admin', adminRoutes);
+
 // 根据数据库连接状态选择路由
 // 延迟加载路由
 app.use('/api', (req, res, next) => {
