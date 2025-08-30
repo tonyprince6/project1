@@ -19,6 +19,9 @@
       "Bash(./start.sh:*)"
     ],
     "deny": [],
-    "ask": []
+    "ask": [],
+    "additionalDirectories": [
+      "/proc"
+    ]
   }
 }

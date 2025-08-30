@@ -43,6 +43,18 @@ app.get('/', (req, res) => {
   res.json({ message: '数据管理系统API服务正在运行' });
 });
 
-app.listen(PORT, () => {
+app.listen(PORT, '0.0.0.0', () => {
   console.log(`服务器运行在端口 ${PORT}`);
+  console.log(`本机访问: http://localhost:${PORT}`);
+  // 尝试显示局域网IP
+  const os = require('os');
+  const interfaces = os.networkInterfaces();
+  for (const name of Object.keys(interfaces)) {
+    for (const interface of interfaces[name]) {
+      if (interface.family === 'IPv4' && !interface.internal) {
+        console.log(`局域网访问: http://${interface.address}:${PORT}`);
+        break;
+      }
+    }
+  }
 });

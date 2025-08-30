@@ -14,6 +14,52 @@ NC='\033[0m' # No Color
 BACKEND_PORT=5000
 FRONTEND_PORT=3000
 
+# 获取本机IP地址
+get_local_ip() {
+    echo -e "${BLUE}🔍 正在检测网络接口...${NC}"
+    
+    # 方法1: 使用ip route获取默认路由的源IP
+    if command -v ip &> /dev/null; then
+        LOCAL_IP=$(ip route get 8.8.8.8 2>/dev/null | grep -oP 'src \K\S+')
+    fi
+    
+    # 方法2: 使用hostname -I
+    if [ -z "$LOCAL_IP" ] && command -v hostname &> /dev/null; then
+        LOCAL_IP=$(hostname -I | awk '{print $1}' 2>/dev/null)
+    fi
+    
+    # 方法3: 从ip addr获取第一个非127.0.0.1的IP
+    if [ -z "$LOCAL_IP" ] && command -v ip &> /dev/null; then
+        LOCAL_IP=$(ip addr show | grep -E "inet [0-9]" | grep -v "127.0.0.1" | head -1 | awk '{print $2}' | cut -d'/' -f1)
+    fi
+    
+    # 方法4: 使用ifconfig
+    if [ -z "$LOCAL_IP" ] && command -v ifconfig &> /dev/null; then
+        LOCAL_IP=$(ifconfig | grep -Eo 'inet (addr:)?([0-9]*\.){3}[0-9]*' | grep -Eo '([0-9]*\.){3}[0-9]*' | grep -v '127.0.0.1' | head -1)
+    fi
+    
+    # 如果还是没有获取到IP，使用localhost
+    if [ -z "$LOCAL_IP" ]; then
+        LOCAL_IP="localhost"
+        echo -e "${YELLOW}⚠️  无法获取本机IP，使用localhost${NC}"
+    else
+        echo -e "${GREEN}✅ 检测到WSL2 IP: $LOCAL_IP${NC}"
+    fi
+    
+    # 检测是否在WSL2环境中
+    if grep -q microsoft /proc/version 2>/dev/null; then
+        echo -e "${BLUE}🖥️  检测到WSL2环境${NC}"
+        # 尝试获取Windows主机IP（通过默认网关）
+        WINDOWS_IP=$(ip route show default | awk '/default/ {print $3}' | head -1 2>/dev/null)
+        if [ ! -z "$WINDOWS_IP" ] && [ "$WINDOWS_IP" != "0.0.0.0" ]; then
+            echo -e "${GREEN}✅ Windows主机IP: $WINDOWS_IP${NC}"
+        else
+            echo -e "${YELLOW}⚠️  无法自动检测Windows主机IP${NC}"
+            WINDOWS_IP=""
+        fi
+    fi
+}
+
 # 检查Node.js是否安装
 if ! command -v node &> /dev/null; then
     echo -e "${RED}❌ Node.js 未安装，请先安装 Node.js 16+ 版本${NC}"
@@ -147,17 +193,67 @@ else
     echo -e "${GREEN}✅ 前端依赖已存在${NC}"
 fi
 
-# 启动前端开发服务器
+# 启动前端开发服务器（绑定所有网络接口）
 echo -e "${BLUE}🎨 启动前端开发服务器...${NC}"
-npm start &
+HOST=0.0.0.0 npm start &
 FRONTEND_PID=$!
 echo -e "${GREEN}✅ 前端服务已启动 (PID: $FRONTEND_PID)${NC}"
+
+# 获取本机IP
+get_local_ip
 
 echo ""
 echo -e "${GREEN}🎉 系统启动完成！${NC}"
 echo -e "${GREEN}===================${NC}"
-echo -e "${BLUE}🌐 前端地址: ${NC}${GREEN}http://localhost:$FRONTEND_PORT${NC}"
-echo -e "${BLUE}🔌 后端地址: ${NC}${GREEN}http://localhost:$BACKEND_PORT${NC}"
+echo -e "${BLUE}💻 本机访问:${NC}"
+echo -e "   ${GREEN}前端地址: http://localhost:$FRONTEND_PORT${NC}"
+echo -e "   ${GREEN}后端地址: http://localhost:$BACKEND_PORT${NC}"
+echo ""
+if grep -q microsoft /proc/version 2>/dev/null; then
+    # WSL2环境
+    echo -e "${BLUE}📱 手机访问 (WSL2环境):${NC}"
+    if [ ! -z "$WINDOWS_IP" ]; then
+        echo -e "${GREEN}✅ 推荐方式 - 通过Windows主机访问:${NC}"
+        echo -e "   ${GREEN}前端地址: http://$WINDOWS_IP:$FRONTEND_PORT${NC}"
+        echo -e "   ${GREEN}后端地址: http://$WINDOWS_IP:$BACKEND_PORT${NC}"
+        echo ""
+        echo -e "${YELLOW}📲 手机访问步骤:${NC}"
+        echo -e "${BLUE}   1. ${NC}确保手机和电脑在同一WiFi网络"
+        echo -e "${BLUE}   2. ${NC}手机浏览器输入: ${GREEN}http://$WINDOWS_IP:$FRONTEND_PORT${NC}"
+        echo -e "${BLUE}   3. ${NC}如果手机无法访问，按顺序执行以下步骤:"
+        echo ""
+        echo -e "${YELLOW}   步骤1: 配置Windows端口转发 (PowerShell管理员):${NC}"
+        echo -e "${GREEN}   netsh interface portproxy add v4tov4 listenport=$FRONTEND_PORT listenaddress=0.0.0.0 connectport=$FRONTEND_PORT connectaddress=$LOCAL_IP${NC}"
+        echo -e "${GREEN}   netsh interface portproxy add v4tov4 listenport=$BACKEND_PORT listenaddress=0.0.0.0 connectport=$BACKEND_PORT connectaddress=$LOCAL_IP${NC}"
+        echo ""
+        echo -e "${YELLOW}   步骤2: 配置Windows防火墙规则 (PowerShell管理员):${NC}"
+        echo -e "${GREEN}   New-NetFirewallRule -DisplayName \"WSL2-Frontend\" -Direction Inbound -Protocol TCP -LocalPort $FRONTEND_PORT -Action Allow${NC}"
+        echo -e "${GREEN}   New-NetFirewallRule -DisplayName \"WSL2-Backend\" -Direction Inbound -Protocol TCP -LocalPort $BACKEND_PORT -Action Allow${NC}"
+        echo ""
+        echo -e "${YELLOW}   步骤3: 或者临时关闭Windows防火墙测试${NC}"
+    else
+        echo -e "${YELLOW}⚠️  建议手机访问地址（需要端口转发）:${NC}"
+        echo -e "   ${GREEN}前端地址: http://192.168.1.11:$FRONTEND_PORT${NC}"
+        echo -e "   ${GREEN}后端地址: http://192.168.1.11:$BACKEND_PORT${NC}"
+        echo ""
+        echo -e "${YELLOW}📲 配置端口转发 (Windows PowerShell管理员):${NC}"
+        echo -e "${GREEN}   netsh interface portproxy add v4tov4 listenport=$FRONTEND_PORT listenaddress=0.0.0.0 connectport=$FRONTEND_PORT connectaddress=$LOCAL_IP${NC}"
+        echo -e "${GREEN}   netsh interface portproxy add v4tov4 listenport=$BACKEND_PORT listenaddress=0.0.0.0 connectport=$BACKEND_PORT connectaddress=$LOCAL_IP${NC}"
+    fi
+elif [ "$LOCAL_IP" != "localhost" ]; then
+    # 普通Linux环境
+    echo -e "${BLUE}📱 手机/其他设备访问:${NC}"
+    echo -e "   ${GREEN}前端地址: http://$LOCAL_IP:$FRONTEND_PORT${NC}"
+    echo -e "   ${GREEN}后端地址: http://$LOCAL_IP:$BACKEND_PORT${NC}"
+    echo ""
+    echo -e "${YELLOW}📲 手机访问说明:${NC}"
+    echo -e "${BLUE}   1. ${NC}确保手机和电脑在同一网络"
+    echo -e "${BLUE}   2. ${NC}手机浏览器输入: ${GREEN}http://$LOCAL_IP:$FRONTEND_PORT${NC}"
+    echo -e "${BLUE}   3. ${NC}如果无法访问，请检查防火墙设置"
+else
+    echo -e "${YELLOW}⚠️  未能检测到网络IP，手机访问可能不可用${NC}"
+    echo -e "${BLUE}💡 ${NC}请手动查看本机IP: ipconfig (Windows) 或 ifconfig (Linux/Mac)"
+fi
 echo ""
 echo -e "${YELLOW}📝 默认管理员账户:${NC}"
 echo -e "${BLUE}   用户名: ${NC}admin"

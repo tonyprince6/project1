@@ -85,7 +85,7 @@ function App() {
   };
 
   return (
-    <div className="min-h-screen bg-gray-50 flex">
+    <div className="min-h-screen bg-gray-50 md:flex">
       {/* 侧边栏 */}
       <Sidebar 
         user={user}
@@ -95,8 +95,8 @@ function App() {
       />
       
       {/* 主内容区域 */}
-      <div className="flex-1 ml-64">
-        <div className="p-8">
+      <div className="flex-1 md:ml-64">
+        <div className="p-4 md:p-8 pt-16 md:pt-8">
           {renderContent()}
         </div>
       </div>
